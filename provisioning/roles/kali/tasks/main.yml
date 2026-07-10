@@ -1,0 +1,34 @@
+- name: Install attacker tools
+  apt:
+    name:
+      - wireshark
+      - tcpdump
+      - arping
+      - net-tools
+      - iproute2
+      - curl
+      - nmap
+    state: present
+    update_cache: true
+
+- name: Allow kali user to use sudo without a password
+  copy:
+    content: "kali ALL=(ALL) NOPASSWD:ALL\n"
+    dest: /etc/sudoers.d/kali
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+
+- name: Erstelle separates Angriffs-Interface (attack0) auf eth1
+  community.general.nmcli:
+    conn_name: kali-attack
+    ifname: attack0
+    type: macvlan
+    macvlan_mode: bridge
+    vlandev: eth1
+    ip4: 10.10.30.8/24  # Zweite, freie IP für das Spoofing im Übungsnetz
+    state: present
+
+- name: NetworkManager neu starten, um Schnittstelle zu aktivieren
+  ansible.builtin.systemd:
+    name: NetworkManager
+    state: restarted
